@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#122619">
+<meta name="description" content="Der charmante Punkte-Tracker für Wizard, Druids, Witches und euren nächsten Spieleabend.">
+<title>Gabi's Tracker · Spieleabend-Punkte</title>
+<link rel="icon" type="image/png" href="assets/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<!-- Cache-Busting: nach Änderungen an css/js einmal ./bump.sh ausführen -->
+<link rel="stylesheet" href="css/style.css?v=1783716269">
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap" id="app"></div>
+<div class="modal-back" id="modal" hidden></div>
+<div class="toast" id="toast"></div>
+<input id="importFile" type="file" accept="application/json,.json" hidden>
+<script src="js/games.js?v=1783716269" defer></script>
+<script src="js/app.js?v=1783716269" defer></script>
+</body>
+</html>

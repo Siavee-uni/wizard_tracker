@@ -1,0 +1,14 @@
+{
+  "name": "Gabi's Tracker",
+  "short_name": "Tracker",
+  "description": "Der charmante Punkte-Tracker für Wizard, Druids, Witches und euren nächsten Spieleabend.",
+  "lang": "de",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#122619",
+  "theme_color": "#122619",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
