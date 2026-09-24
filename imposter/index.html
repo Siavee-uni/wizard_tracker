@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Imposter – das Partyspiel für einen Abend mit Freunden. Alle kennen das Wort, außer dem Imposter.">
+<title>Imposter</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <section class="view active" data-view="home">
+    <div class="hero-img"><img src="assets/hero.jpg" alt=""><a class="icon-btn home-back" href="../" aria-label="Zurück zum Tracker" title="Zurück zum Tracker">←</a></div>
+    <div class="hero">
+      <h1>Impos<span>ter</span></h1>
+      <p class="tagline">Alle kennen das Wort. Einer nicht.<br>Findet ihn, bevor er euch findet.</p>
+      <div class="home-stats">
+        <div><b id="stat-cats">0</b>Kategorien</div>
+        <div><b id="stat-words">0</b>Wörter</div>
+        <div><b id="stat-rounds">0</b>Runden</div>
+      </div>
+    </div>
+    <div class="bottom"><div class="bottom-inner">
+      <button class="btn btn-ghost btn-sm" data-go="rules">Regeln</button>
+      <button class="btn btn-primary" data-go="setup" id="home-new">Neues Spiel</button>
+      <button class="btn btn-primary hidden" id="home-continue"></button>
+    </div></div>
+  </section>
+
+  <section class="view" data-view="setup">
+    <div class="topbar">
+      <button class="icon-btn" data-go="home" aria-label="Zurück">←</button>
+      <h2>Einstellungen</h2>
+      <span style="width:44px"></span>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>Wer spielt mit?</h3><span class="hint" id="player-count-hint" aria-live="polite"></span></div>
+      <div class="chips" id="players"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>Kategorien</h3><span class="hint" id="cat-hint" aria-live="polite"></span></div>
+      <div class="cat-actions">
+        <button id="cat-all">Alle</button>
+        <button id="cat-none">Keine</button>
+        <button id="cat-adult">Nur 18+</button>
+        <button id="cat-family">Ohne 18+</button>
+      </div>
+      <details><summary>Einzeln auswählen</summary><div class="cats" id="cats"></div></details>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>Imposter</h3><span class="hint" id="imposter-hint"></span></div>
+      <div class="row">
+        <span class="spacer">Anzahl pro Runde</span>
+        <div class="stepper"><button data-step="imposters" data-d="-1" aria-label="Weniger Imposter">−</button><output id="imposters-out">1</output><button data-step="imposters" data-d="1" aria-label="Mehr Imposter">+</button></div>
+      </div>
+      <label class="toggle"><span class="t-text">Chaos-Modus<small>Zufällige Anzahl, manchmal auch gar kein Imposter</small></span><input type="checkbox" id="opt-chaos"><span class="sw"></span></label>
+      <label class="toggle" id="row-know-each"><span class="t-text">Imposter kennen sich<small>Bei mehreren Impostern sehen sie die Namen der anderen</small></span><input type="checkbox" id="opt-knoweach"><span class="sw"></span></label>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>Was sieht der Imposter?</h3></div>
+      <div class="seg" id="hint-mode">
+        <button data-v="none">Nichts</button>
+        <button data-v="category">Kategorie</button>
+        <button data-v="tip">Tipp</button>
+      </div>
+      <p class="muted small" id="hint-desc" style="margin-top:10px"></p>
+      <label class="toggle" id="row-mystery" style="margin-top:6px"><span class="t-text">Undercover-Modus<small>Der Imposter erfährt nicht, dass er Imposter ist. Er sieht den Tipp wie ein normales Wort.</small></span><input type="checkbox" id="opt-mystery"><span class="sw"></span></label>
+      <label class="toggle"><span class="t-text">Kategorie für alle anzeigen<small>Auch die Crew sieht die Kategorie beim Wort</small></span><input type="checkbox" id="opt-showcat"><span class="sw"></span></label>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>Schwierigkeit</h3></div>
+      <div class="seg" id="difficulty">
+        <button data-v="easy">Leicht</button>
+        <button data-v="medium">Mittel</button>
+        <button data-v="hard">Schwer</button>
+        <button data-v="all">Gemischt</button>
+      </div>
+      <p class="muted small" id="difficulty-desc" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>Diskussion</h3></div>
+      <p class="muted small" style="margin-bottom:8px">Countdown für die Diskussionsrunde</p>
+      <div class="seg" id="timer-mode">
+        <button data-v="0">Aus</button>
+        <button data-v="60">1 min</button>
+        <button data-v="120">2 min</button>
+        <button data-v="180">3 min</button>
+        <button data-v="300">5 min</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="spacer">Eigene Zeit</span>
+        <div class="stepper"><button data-step="timer" data-d="-30" aria-label="30 Sekunden weniger">−</button><output id="timer-out">2:00</output><button data-step="timer" data-d="30" aria-label="30 Sekunden mehr">+</button></div>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary><h3>Weitere Regeln</h3></summary>
+      <label class="toggle" style="margin-top:6px"><span class="t-text">Startspieler anzeigen<small>Die App lost aus, wer den ersten Hinweis gibt</small></span><input type="checkbox" id="opt-starter"><span class="sw"></span></label>
+      <label class="toggle" id="row-nostart"><span class="t-text">Imposter beginnt nie<small>Der Startspieler ist immer aus der Crew</small></span><input type="checkbox" id="opt-nostart"><span class="sw"></span></label>
+      <label class="toggle"><span class="t-text">Abstimmung in der App<small>Am Ende auf einen Verdächtigen tippen. Sonst nur Aufdecken.</small></span><input type="checkbox" id="opt-vote"><span class="sw"></span></label>
+      <label class="toggle"><span class="t-text">Imposter darf das Wort raten<small>Wird er erwischt, hat er einen letzten Versuch</small></span><input type="checkbox" id="opt-guess"><span class="sw"></span></label>
+      <label class="toggle"><span class="t-text">Punkte zählen<small>Crew: 1 Punkt, wenn ein Imposter erwischt wird. Imposter: 2 fürs Entkommen (1, wenn ein Mit-Imposter erwischt wurde), 1 fürs Wort-Raten.</small></span><input type="checkbox" id="opt-score"><span class="sw"></span></label>
+      <div class="row" style="padding:6px 0 4px"><span class="spacer muted small">Punktestand und Imposter-Rotation</span><button class="btn btn-ghost btn-sm" id="btn-reset-scores">Zurücksetzen</button></div>
+      <label class="toggle"><span class="t-text">Ton &amp; Vibration<small>Signal, wenn die Zeit abläuft</small></span><input type="checkbox" id="opt-sound"><span class="sw"></span></label>
+    </details>
+
+
+    <div class="bottom"><div class="bottom-inner">
+      <button class="btn btn-primary" id="btn-start">Los geht’s</button>
+    </div></div>
+  </section>
+
+  <section class="view" data-view="pass">
+    <div class="topbar"><span class="spacer"></span><button class="icon-btn btn-abort" aria-label="Runde abbrechen">✕</button></div>
+    <div class="pass">
+      <p class="progress" id="pass-progress"></p>
+      <div class="avatar" id="pass-avatar"></div>
+      <p class="muted">Gib das Handy an</p>
+      <h1 id="pass-name"></h1>
+      <p class="muted small">Niemand sonst darf mitschauen</p>
+    </div>
+    <div class="bottom"><div class="bottom-inner">
+      <button class="btn btn-primary" id="btn-iam">Ich bin’s</button>
+    </div></div>
+  </section>
+
+  <section class="view" data-view="reveal">
+    <div class="topbar"><h2 id="reveal-name"></h2><span class="muted small" id="reveal-progress"></span><button class="icon-btn btn-abort" aria-label="Runde abbrechen">✕</button></div>
+    <div class="reveal">
+      <div class="dossier" id="dossier" tabindex="0" role="button" aria-label="Karte gedrückt halten zum Aufdecken">
+        <div class="fill"></div>
+        <div class="face" id="dossier-closed" tabindex="-1">
+          <div class="lock">🔒</div>
+          <div class="stamp">GEHEIM</div>
+          <p class="holdhint">Gedrückt halten zum Aufdecken</p>
+        </div>
+        <div class="face hidden" id="dossier-open">
+          <p class="sub" id="dossier-pre"></p>
+          <div class="word" id="dossier-word"></div>
+          <p class="sub" id="dossier-sub"></p>
+        </div>
+      </div>
+      <p class="muted small" id="reveal-tip">Loslassen versteckt das Wort sofort</p>
+    </div>
+    <div class="bottom"><div class="bottom-inner">
+      <button class="btn btn-primary" id="btn-seen" disabled>Verstanden, weitergeben</button>
+    </div></div>
+  </section>
+
+  <section class="view" data-view="discuss">
+    <div class="topbar"><h2>Diskussion</h2><button class="icon-btn btn-abort" aria-label="Runde abbrechen">✕</button></div>
+    <div class="timer-wrap">
+      <div class="starter" id="starter-box"></div>
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="45"></circle><circle class="bar" id="ring-bar" cx="50" cy="50" r="45"></circle></svg>
+        <div class="time" id="time">--</div>
+      </div>
+      <p class="muted" id="discuss-hint" aria-live="polite">Reihum ein Hinweis, dann diskutieren.</p>
+      <div class="row" id="timer-controls">
+        <button class="btn btn-ghost btn-sm" id="btn-pause">Pause</button>
+        <button class="btn btn-ghost btn-sm" id="btn-plus">+30 s</button>
+      </div>
+    </div>
+    <div class="bottom"><div class="bottom-inner">
+      <button class="btn btn-danger" id="btn-to-vote">Abstimmen</button>
+    </div></div>
+  </section>
+
+  <section class="view" data-view="vote">
+    <div class="topbar"><h2>Wer ist der Imposter?</h2><button class="icon-btn btn-abort" aria-label="Runde abbrechen">✕</button></div>
+    <div class="row" style="margin-bottom:14px"><p class="muted spacer">Einigt euch und tippt auf den Verdächtigen.</p><button class="link-btn" id="btn-skip-vote">Überspringen</button></div>
+    <div class="vote-list" id="vote-list"></div>
+    <div class="bottom"><div class="bottom-inner">
+      <button class="btn btn-danger" id="btn-confirm-vote" disabled>Anklagen</button>
+    </div></div>
+  </section>
+
+  <section class="view" data-view="result">
+    <div class="result-head">
+      <p class="muted" id="result-pre"></p>
+      <div class="big" id="result-big"></div>
+    </div>
+    <div class="card">
+      <p class="muted small" style="text-align:center" id="result-catlabel"></p>
+      <div class="reveal-word" id="result-word" aria-live="polite"></div>
+      <p class="mask-label hidden" id="mask-label">Erst raten lassen, dann aufdecken</p>
+      <p class="muted small" style="text-align:center" id="result-implabel">Imposter</p>
+      <div class="imp-list" id="result-imps"></div>
+    </div>
+    <div class="card guess-box hidden" id="catch-box">
+      <h3>Wie ist es ausgegangen?</h3>
+      <p class="muted small" id="catch-q">Habt ihr den Imposter erwischt?</p>
+      <div class="row">
+        <button class="btn btn-ghost" id="btn-catch-no">Entkommen</button>
+        <button class="btn btn-primary" id="btn-catch-yes">Erwischt</button>
+      </div>
+    </div>
+    <div class="card guess-box hidden" id="guess-box">
+      <h3>Letzte Chance</h3>
+      <p class="muted small">Imposter, was war das Wort? Einmal raten, die Crew entscheidet.</p>
+      <div class="row">
+        <button class="btn btn-ghost" id="btn-guess-wrong">Falsch</button>
+        <button class="btn btn-primary" id="btn-guess-right">Richtig</button>
+      </div>
+    </div>
+    <div class="card hidden" id="score-card">
+      <div class="card-title"><h3>Punkte</h3></div>
+      <div class="score" id="score-list"></div>
+    </div>
+    <div class="bottom"><div class="bottom-inner">
+      <button class="btn btn-ghost btn-sq" data-go="setup" aria-label="Einstellungen" title="Einstellungen">⚙</button>
+      <button class="btn btn-primary" id="btn-again">Nächste Runde</button>
+    </div></div>
+  </section>
+
+</div>
+
+<dialog class="modal" id="rules" aria-labelledby="rules-title">
+  <div class="sheet">
+    <div class="topbar"><h2 id="rules-title">So wird gespielt</h2><button class="icon-btn" data-close="rules" aria-label="Schließen">✕</button></div>
+    <ol>
+      <li><b>Wort bekommen.</b> Das Handy geht reihum. Jeder hält die Karte gedrückt und sieht das geheime Wort. Der Imposter sieht nur, dass er Imposter ist, plus je nach Einstellung eine Kategorie oder einen Tipp.</li>
+      <li><b>Hinweise geben.</b> Der Startspieler beginnt. Reihum sagt jeder ein Wort, das zum Begriff passt. Zu deutlich, und der Imposter errät das Wort. Zu vage, und du wirkst selbst verdächtig.</li>
+      <li><b>Diskutieren.</b> Wer hat gewackelt? Wer hat nur nachgeplappert? Der Countdown läuft.</li>
+      <li><b>Abstimmen.</b> Auf drei zeigen alle auf einen Verdächtigen. Dann aufdecken.</li>
+      <li><b>Letzte Chance.</b> Erwischt? Der Imposter darf das Wort raten. Liegt er richtig, gewinnt er trotzdem.</li>
+    </ol>
+    <h3 style="margin-top:14px">Tipps für einen guten Abend</h3>
+    <ul>
+      <li>3 bis 5 Spieler: 1 Imposter. Ab 6: 2 Imposter. Ab 9: gerne 3.</li>
+      <li>Kategorie als Hinweis ist der beste Einstieg. Tipp-Modus ist gemeiner für die Crew, Nichts ist gemein für den Imposter.</li>
+      <li>Undercover-Modus: Der Imposter merkt selbst nicht, dass er anders ist. Sehr lustig ab der zweiten Runde.</li>
+      <li>„Nächste Runde“ würfelt neu: neues Wort, neuer Startspieler. Die Imposter-Rolle rotiert fair: Wer lange nicht dran war, ist deutlich eher dran, aber nie berechenbar.</li>
+    </ul>
+    <div class="sheet-foot"><button class="btn btn-primary" style="width:100%" data-close="rules">Alles klar</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="words/part1.js"></script>
+<script src="words/part2.js"></script>
+<script src="words/part3.js"></script>
+<script src="words/part4.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

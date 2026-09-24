@@ -1,0 +1,10 @@
+{
+  "name": "Imposter",
+  "short_name": "Imposter",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120d2b",
+  "theme_color": "#120d2b",
+  "icons": [{ "src": "assets/icon.png", "sizes": "512x512", "type": "image/png" }]
+}
