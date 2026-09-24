@@ -1,7 +1,7 @@
 {
-  "name": "Gabi's Tracker",
-  "short_name": "Tracker",
-  "description": "Der charmante Punkte-Tracker für Wizard, Druids, Witches und euren nächsten Spieleabend.",
+  "name": "Gabi's Spieleabend",
+  "short_name": "Spieleabend",
+  "description": "Punkte-Tracker für Wizard, Druids und Witches, Draft-Timer und Imposter – alles für euren Spieleabend.",
   "lang": "de",
   "start_url": "./",
   "display": "standalone",

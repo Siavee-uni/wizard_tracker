@@ -1,6 +1,6 @@
 "use strict";
 /* ============================================================
-   Gabi's Tracker — Punkte-Tracker für AMIGO-Spiele
+   Gabi's Spieleabend — Punkte-Tracker & Spiele-Hub
    Vanilla JS, localStorage-Persistenz. Spieldaten: js/games.js
    ============================================================ */
 
@@ -19,6 +19,9 @@ function fmtSigned(n){return (n>0?"+":"")+n;}
 function avatar(name){let h=0;const s=String(name||"?");for(const ch of s)h+=ch.codePointAt(0);return AVATARS[h%AVATARS.length];}
 function fmtDate(iso){try{return new Date(iso).toLocaleDateString("de-DE",{day:"2-digit",month:"short",year:"numeric"});}catch(e){return "";}}
 function dirOf(g){return g.type==="free"?g.direction:GAMES[g.type].dir;}
+/* Ansage-/Ergebnis-Spiele (Wizard-Regelwerk) – Kartenzahl kommt aus cards() */
+function phased(type){return !!gameMeta(type).phased;}
+function cardsOf(type,idx){const c=gameMeta(type).cards;return c?c(idx):null;}
 function gameMeta(type){return GAMES[type]||Object.assign({},GAME_FALLBACK,{name:type});}
 function makeAlias(taken){
   taken = taken||[];
@@ -55,7 +58,7 @@ let ui = { screen:"start" };
 /* ---------- Scoring ---------- */
 function newEntry(type){
   switch(type){
-    case "wizard": return {bid:0,tricks:0};
+    case "wizard": case "fast": return {bid:0,tricks:0};
     case "junior": return {bid:0,fulfilled:false};
     case "extreme": return {colored:0,black:0,white:0,isBlackMage:false};
     case "druids": return {points:0,fifthDomain:false};
@@ -68,7 +71,7 @@ function newRound(g){return {entries:g.players.map(()=>newEntry(g.type))};}
 function roundScore(type, round){
   const es=round.entries;
   switch(type){
-    case "wizard": return es.map(e=>{
+    case "wizard": case "fast": return es.map(e=>{
       const b=e.bid|0,t=e.tricks|0;
       return b===t ? 20+10*t : -10*Math.abs(b-t);
     });
@@ -111,7 +114,7 @@ function curRound(){const g=state.activeGame;return g.rounds[g.roundIndex];}
 function rowPreview(g,p){return roundScore(g.type,curRound())[p];}
 function roundHasData(type,round){
   return round.entries.some(e=>{
-    if(type==="wizard") return (e.bid|0)!==0||(e.tricks|0)!==0;
+    if(phased(type)) return (e.bid|0)!==0||(e.tricks|0)!==0;
     if(type==="junior") return (e.bid|0)!==0||e.fulfilled;
     if(type==="extreme") return (e.colored|0)||(e.black|0)||(e.white|0)||e.isBlackMage;
     if(type==="druids") return (e.points|0)!==0||e.fifthDomain;
@@ -123,8 +126,8 @@ function validateRound(g,idx){
   if(idx==null) idx=g.roundIndex;
   const r=g.rounds[idx];
   if(!r) return {ok:true};
-  if(g.type==="wizard"){
-    const cards=idx+1;
+  if(phased(g.type)){
+    const cards=cardsOf(g.type,idx);
     const bidSum=r.entries.reduce((s,e)=>s+(e.bid|0),0);
     if(bidSum===cards) return {ok:false,msg:`Ansagen-Summe ist ${bidSum} – sie darf nicht genau ${cards} sein. Einer muss umsagen!`};
     const checkSum = (idx<g.committed) || g.phase==="result";
@@ -190,7 +193,7 @@ function endGameEarly(){
   const fresh=g.rounds[g.committed];
   // Offene Spiele: jede gültige Runde mit Daten zählt. Wizard: nur wenn die
   // Ergebnisphase komplett ist (Stichsumme stimmt) – sonst wäre die Runde halb.
-  const complete = gd.open || (g.type==="wizard" && g.phase==="result");
+  const complete = gd.open || (phased(g.type) && g.phase==="result");
   if(complete && fresh && roundHasData(g.type,fresh) && validateRound(g,g.committed).ok){ g.committed++; }
   finishGame();
 }
@@ -220,7 +223,8 @@ function render(options={}){
   const target=ui.screen||"start";
   const changed=lastScreen!==null && target!==lastScreen;
   const resetScroll=options.resetScroll===true || lastScreen===null || changed;
-  const scrollY=resetScroll ? 0 : window.scrollY;
+  const scrollY=resetScroll ? (target==="start" && SCREEN_DEPTH[lastScreen]===1 ? (renderStart.y||0) : 0) : window.scrollY;
+  if(target==="start") renderStart.y=0;
   const update=()=>doRender(scrollY);
   if(changed && document.startViewTransition && !document.hidden
      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -261,54 +265,56 @@ function gameBadge(name){return `<span class="gamebadge">${esc(name)}</span>`;}
 
 /* ----- Startbildschirm ----- */
 function renderStart(){
-  const ag=state.activeGame;
+  const ag=state.activeGame, n=state.games.length;
+  const thumb=(src,letter)=>`<span class="st-thumb">${src?`<img src="${src}" alt="" width="500" height="700" decoding="async">`:esc(letter)}</span>`;
   let resume="";
   if(ag){
     const gd=gameMeta(ag.type);
-    resume=`<button class="drawcard resume g-${esc(ag.type)}" data-action="nav-continue">
-      <span class="dc-inner">
-        ${miniCard(gd.letter)}
-        <span class="dc-txt"><b>Laufendes Spiel fortsetzen</b>
-          <i>${esc(gd.name)} · Runde ${(ag.committed||0)+1} · ${ag.players.length} Spieler</i></span>
-      </span>
+    resume=`<button class="st-row st-resume g-${esc(ag.type)}" data-action="nav-continue">
+      ${thumb(GAMES[ag.type]&&`assets/cards/${gd.art||ag.type}.webp`,gd.letter)}
+      <span class="st-rowtxt"><small>Laufendes Spiel</small><b>${esc(gd.name)}</b><i>Runde ${(ag.committed||0)+1} · ${ag.players.length} Spieler</i></span>
+      <span class="st-pill">Weiter</span>
     </button>`;
   }
-  const tiles=GAME_ORDER.map(t=>{
-    const g=GAMES[t];
-    const range=`${g.min}–${g.max}`;
-    return `<button class="playcard g-${t}" data-action="nav-setup" data-type="${t}" aria-label="${esc(g.name)} starten, ${range} Spieler">
-      <span class="pc-inner has-art">
-        <img class="pc-art" src="assets/cards/${t}.webp" alt="" width="500" height="700" loading="lazy" decoding="async">
-        <span class="corner tl"><b>${g.letter}</b><i>${range}</i></span>
-        <span class="corner br"><b>${g.letter}</b><i>${range}</i></span>
-        <span class="pc-copy">
-          <span class="nm">${esc(g.name)}</span>
-          <span class="meta">${range} Spieler</span>
-        </span>
-      </span>
+  const shelf=GAME_ORDER.map((t,i)=>{
+    const g=GAMES[t], r=`${g.min}–${g.max}`;
+    return `<button class="st-card g-${t}" style="--i:${i}" data-action="nav-setup" data-type="${t}" aria-label="${esc(g.name)} starten, ${r} Spieler">
+      <span class="st-art"><img src="assets/cards/${g.art||t}.webp" alt="" width="500" height="700" loading="lazy" decoding="async"></span>
+      <b>${esc(g.name)}</b><i>${r} Spieler</i>
     </button>`;
-  }).join("")+`
-    <button class="drawcard g-draft" data-action="nav-draft" aria-label="Yu-Gi-Oh! Draft-Timer öffnen">
-      <span class="dc-inner">
-        <span class="minicard art-thumb"><img src="assets/cards/draft.webp" alt="" width="500" height="700" loading="lazy" decoding="async"></span>
-        <span class="dc-txt"><b>Yu-Gi-Oh! Draft</b><i>Pick-Timer mit Gong</i></span>
-      </span>
-    </button>`;
+  }).join("");
+  const deal=renderStart.dealt?"":" deal"; renderStart.dealt=true;
   $app.innerHTML=`
-    <header class="home-head">
-      <img class="home-mark" src="assets/icons/scorekeeper-crest.webp" alt="" width="512" height="512">
-      <div class="home-heading">
-        <div class="eyebrow">Am Tisch bei</div>
-        <h1 class="home-title">Gabi's Tracker</h1>
-        <p class="home-tagline">Punkte rein. Drama raus.</p>
-      </div>
-    </header>
+    <header class="st-head"><h1 class="sr-only">Gabi’s Spieleabend</h1><img class="st-banner" src="assets/icons/banner.webp" alt="" width="1200" height="672" decoding="async" fetchpriority="high"></header>
     ${resume}
-    <div class="cardgrid">${tiles}</div>
-    <div class="center" style="margin-top:24px">
-      <button class="pill" data-action="nav-history">Verlauf &amp; Statistik</button>
-    </div>
+    <section class="st-sec">
+      <h2 class="st-h">Spiele &amp; Timer</h2>
+      <a class="st-feature g-imposter" href="imposter/">
+        <span class="st-hero"><img src="imposter/assets/hero.jpg" alt="" width="1200" height="675" decoding="async"><span class="st-new">Neu</span></span>
+        <span class="st-feat-body">
+          <b>Imposter</b>
+          <span class="st-sub">Alle kennen das Wort. Einer nicht.</span>
+          <span class="st-feat-foot"><i>3–20 Spieler</i><span class="st-pill">Spielen</span></span>
+        </span>
+      </a>
+      <button class="st-row g-draft" data-action="nav-draft" aria-label="Yu-Gi-Oh! Draft-Timer öffnen">
+        ${thumb("assets/cards/draft.webp")}
+        <span class="st-rowtxt"><b>Yu-Gi-Oh! Draft</b><i>Pick-Timer mit Gong</i></span>
+        <span class="st-pill">Öffnen</span>
+      </button>
+    </section>
+    <section class="st-sec">
+      <div class="st-hrow"><h2 class="st-h" id="st-score-h">Punkte zählen</h2><span>${GAME_ORDER.length} Spiele</span></div>
+      <div class="st-shelf${deal}" role="group" aria-labelledby="st-score-h">${shelf}</div>
+    </section>
+    <button class="st-row st-lib" data-action="nav-history">${thumb("assets/icons/scorekeeper-crest.webp")}<span class="st-rowtxt"><b>Verlauf &amp; Statistik</b><i>${n?`${n} ${n===1?"Partie":"Partien"} gespielt`:"Noch keine Partie"}</i></span><span class="st-pill">Ansehen</span></button>
   `;
+  const sh=$app.querySelector(".st-shelf");
+  sh.scrollLeft=renderStart.x||0;
+  if(deal){
+    if(!("IntersectionObserver" in window)) sh.classList.replace("deal","dealt");
+    else new IntersectionObserver(([e],o)=>{if(e.isIntersecting){sh.classList.replace("deal","dealt");o.disconnect();}},{threshold:.15}).observe(sh);
+  }
 }
 
 /* ----- Spieler-Setup ----- */
@@ -390,7 +396,7 @@ function renderRound(){
   const cardsLabel = cardsR!=null ? `${cardsR} Karte${cardsR===1?"":"n"}` : "";
 
   let phaseBar="";
-  if(g.type==="wizard" && !editing){
+  if(phased(g.type) && !editing){
     phaseBar=`<div class="phasebar">
       <span class="ph ${g.phase==="bid"?"on":""}">1 · Ansagen</span>
       <span class="ph ${g.phase==="result"?"on":""}">2 · Ergebnisse</span>
@@ -409,16 +415,16 @@ function renderRound(){
   const rows=g.players.map((pl,p)=>playerRow(g,pl,p,rankBy,totals,editing,cardsR)).join("");
 
   let primary, sumbar="";
-  if(g.type==="wizard" && (editing||g.phase==="bid")){
+  if(phased(g.type) && (editing||g.phase==="bid")){
     const bidSum=curRound().entries.reduce((s,e)=>s+(e.bid|0),0);
     sumbar+=`<div class="sumbar ${bidSum===cardsR?"bad":"good"}" id="bidSum">Ansagen gesamt: <b>${bidSum}</b> · darf nicht ${cardsR} sein</div>`;
   }
-  if(g.type==="wizard" && (editing||g.phase==="result")){
+  if(phased(g.type) && (editing||g.phase==="result")){
     const sum=curRound().entries.reduce((s,e)=>s+(e.tricks|0),0);
     const okS=sum===cardsR;
     sumbar+=`<div class="sumbar ${okS?"good":"bad"}" id="trickSum">Stiche gesamt: <b>${sum}</b> / ${cardsR}</div>`;
   }
-  if(g.type==="wizard" && !editing && g.phase==="bid"){
+  if(phased(g.type) && !editing && g.phase==="bid"){
     primary=`<button class="btn-cta" data-action="round-phase-next">Weiter zu den Ergebnissen ▸</button>`;
   }else if(editing){
     primary=`<button class="btn-cta" id="commitBtn" data-action="round-commit">Speichern</button>`;
@@ -426,7 +432,7 @@ function renderRound(){
     primary=`<button class="btn-cta" id="commitBtn" data-action="round-commit">Runde abschließen</button>`;
   }
 
-  const backPhase = (g.type==="wizard" && !editing && g.phase==="result")
+  const backPhase = (phased(g.type) && !editing && g.phase==="result")
     ? `<div class="center" style="margin-bottom:10px"><button class="pill small" data-action="round-phase-back">◂ Zurück zu den Ansagen</button></div>` : "";
 
   $app.innerHTML=`
@@ -483,10 +489,10 @@ function playerRow(g,pl,p,rankBy,totals,editing,cardsR){
   const nm=pl.alias?esc(pl.alias):esc(pl.name);
   const sub=pl.alias?`<div class="al">${esc(pl.name)}</div>`:"";
   let ctrls="";
-  const showPreview = !(g.type==="wizard" && !editing && g.phase==="bid");
+  const showPreview = !(phased(g.type) && !editing && g.phase==="bid");
 
   switch(g.type){
-    case "wizard": {
+    case "wizard": case "fast": {
       const mode = editing ? "edit" : g.phase;
       if(mode==="bid"){
         ctrls=`<div class="field"><span class="lab">Ansage (0–${cardsR})</span>${stepper(p,"bid",e.bid,0,cardsR)}</div>`;
@@ -559,16 +565,16 @@ function liveRefresh(){
     el.classList.toggle("neg",isBadScore(g,v));
   });
   const sumEl=document.getElementById("trickSum");
-  if(sumEl && g.type==="wizard"){
-    const cards=g.roundIndex+1;
+  if(sumEl && phased(g.type)){
+    const cards=cardsOf(g.type,g.roundIndex);
     const sum=curRound().entries.reduce((s,e)=>s+(e.tricks|0),0);
     sumEl.innerHTML=`Stiche gesamt: <b>${sum}</b> / ${cards}`;
     sumEl.classList.toggle("bad",sum!==cards);
     sumEl.classList.toggle("good",sum===cards);
   }
   const bidEl=document.getElementById("bidSum");
-  if(bidEl && g.type==="wizard"){
-    const cards=g.roundIndex+1;
+  if(bidEl && phased(g.type)){
+    const cards=cardsOf(g.type,g.roundIndex);
     const bidSum=curRound().entries.reduce((s,e)=>s+(e.bid|0),0);
     bidEl.innerHTML=`Ansagen gesamt: <b>${bidSum}</b> · darf nicht ${cards} sein`;
     bidEl.classList.toggle("bad",bidSum===cards);
@@ -987,7 +993,7 @@ function exportData(){
     const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const a=document.createElement("a");
-    a.href=url; a.download=`wizard-tracker-${new Date().toISOString().slice(0,10)}.json`;
+    a.href=url; a.download=`spieleabend-${new Date().toISOString().slice(0,10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1500);
     toast("Daten exportiert");
@@ -1026,10 +1032,12 @@ function handleAction(a,el){
     /* Navigation */
     case "nav-start": ui={screen:"start"}; render(); break;
     case "nav-setup":
+      renderStart.x=el.closest(".st-shelf")?.scrollLeft||0;
+      renderStart.y=window.scrollY;
       ui={screen:"setup", setupType:el.dataset.type, setupPlayers:null};
       render(); break;
-    case "nav-history": ui={screen:"history"}; render(); break;
-    case "nav-draft": draft.picks=0; ui={screen:"draft"}; render(); break;
+    case "nav-history": renderStart.y=ui.screen==="start"?window.scrollY:0; ui={screen:"history"}; render(); break;
+    case "nav-draft": renderStart.y=window.scrollY; draft.picks=0; ui={screen:"draft"}; render(); break;
     case "draft-preset": state.draftSeconds=+el.dataset.val; save(); renderDraft(); break;
     case "draft-step":
       state.draftSeconds=clamp(state.draftSeconds+(+el.dataset.delta),5,600);
@@ -1189,6 +1197,7 @@ $app.addEventListener("focusin",(ev)=>{
   const el=ev.target.closest('[data-action="setval"]');
   if(el && el.value==="0") el.value="";
 });
+$app.addEventListener("focusin",e=>{const c=e.target.closest(".st-card");if(c)c.scrollIntoView({block:"nearest",inline:"nearest"});});
 $app.addEventListener("focusout",(ev)=>{
   const el=ev.target.closest('[data-action="setval"]');
   if(el && el.value.trim()==="") el.value="0";

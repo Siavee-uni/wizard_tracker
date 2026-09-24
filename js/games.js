@@ -12,6 +12,13 @@ const GAMES = {
     tag:"Sag deine Stiche voraus – ganz genau!",
     hint:"Ansage korrekt = 20 + 10 je Stich · falsch = −10 je Differenz. Ansagen-Summe ≠ Kartenzahl!"
   },
+  fast: {
+    name:"Wizard Fast", letter:"⚡", min:3, max:6, dir:"most", open:false, phased:true,
+    rounds:(n)=>Math.floor(60/n)-5,
+    cards:(i)=> i<5 ? 2+2*i : i+6,
+    tag:"Wizard im Schnelldurchlauf – Start mit zwei Karten.",
+    hint:"Karten: 2 · 4 · 6 · 8 · 10, danach +1 pro Runde. Ansage korrekt = 20 + 10 je Stich · falsch = −10 je Differenz."
+  },
   extreme: {
     name:"Wizard Extreme", letter:"X", min:3, max:5, dir:"least", open:true,
     rounds:(n)=>n,
@@ -44,7 +51,7 @@ const GAMES = {
     hint:"Beliebige Rundenzahl · direkte Punkteingabe (auch negativ)."
   }
 };
-const GAME_ORDER = ["wizard","extreme","junior","druids","witches","free"];
+const GAME_ORDER = ["wizard","fast","extreme","junior","druids","witches","free"];
 /* Fallback für importierte Spiele mit unbekanntem Typ */
 const GAME_FALLBACK = {name:"?", letter:"?"};
 
