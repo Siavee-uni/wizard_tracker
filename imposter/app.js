@@ -150,6 +150,32 @@ function renderPlayers() {
     chip.style.setProperty("--c", color(i));
     const dot = document.createElement("span");
     dot.className = "dot";
+    const grip = document.createElement("span");
+    grip.className = "grip";
+    grip.title = "Ziehen zum Verschieben";
+    grip.append(dot);
+    grip.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      chip.classList.add("drag");
+      const move = ev => {
+        const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("#players .chip:not(.chip-add)");
+        if (!el || el === chip) return;
+        const r = el.getBoundingClientRect();
+        el.parentNode.insertBefore(chip, ev.clientX < r.left + r.width / 2 ? el : el.nextSibling);
+      };
+      const up = () => {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+        chip.classList.remove("drag");
+        S.players = Array.from(wrap.querySelectorAll(".chip:not(.chip-add) input"), el => el.value);
+        saveSettings();
+        renderPlayers();
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
+    });
     const inp = document.createElement("input");
     inp.value = name;
     inp.maxLength = 14;
@@ -172,7 +198,7 @@ function renderPlayers() {
       renderPlayers();
       renderImposters();
     });
-    chip.append(dot, inp, x);
+    chip.append(grip, inp, x);
     wrap.append(chip);
   });
   const add = document.createElement("button");
@@ -423,7 +449,7 @@ function startRound() {
   const w = pickWord();
   const crew = S.players.map((_, i) => i).filter(i => !imps.has(i));
   const starterPool = S.nostart && crew.length ? crew : S.players.map((_, i) => i);
-  G = { word: w.word, hint: w.hint, cat: w.cat, imps, order: shuffle(S.players.map((_, i) => i)), idx: 0, starter: pick(starterPool), accused: null, caught: false, guessed: null, pendingGuess: false, pendingCatch: false, noScore: false };
+  G = { word: w.word, hint: w.hint, cat: w.cat, imps, order: S.players.map((_, i) => i), idx: 0, starter: pick(starterPool), accused: null, caught: false, guessed: null, pendingGuess: false, pendingCatch: false, noScore: false };
   showPass();
 }
 $("#btn-start").addEventListener("click", startRound);

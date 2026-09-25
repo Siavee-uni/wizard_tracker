@@ -121,6 +121,8 @@ details.card > summary { color: var(--ink); }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 2px 2px 12px; min-height: 44px; border-radius: 999px; background: var(--surface-2); border: 1px solid transparent; font-weight: 600; }
 .chip:has(input:focus-visible) { outline: 3px solid var(--sky); outline-offset: 2px; }
 .chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--muted)); flex: 0 0 auto; }
+.chip .grip { width: 30px; height: 44px; margin-left: -10px; display: grid; place-items: center; flex: 0 0 auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.chip.drag { opacity: 0.7; transform: scale(1.04); }
 .chip input { background: transparent; border: 0; outline: 0; width: auto; min-width: 3ch; max-width: 15ch; padding: 0; font-weight: 600; text-overflow: ellipsis; }
 .chip .x { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.25); color: var(--muted); cursor: pointer; display: grid; place-items: center; font-size: 0.9rem; }
 .chip .x:disabled { opacity: 0.3; }
