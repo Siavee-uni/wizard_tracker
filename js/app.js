@@ -219,6 +219,8 @@ function finishGame(){
 const $app=document.getElementById("app");
 const SCREEN_DEPTH={start:0,setup:1,history:1,draft:1,round:2,reveal:3};
 let lastScreen=null;
+let activeVT=null;
+function skipTransition(){ if(activeVT){ try{activeVT.skipTransition();}catch(e){} activeVT=null; } }
 function render(options={}){
   const target=ui.screen||"start";
   const changed=lastScreen!==null && target!==lastScreen;
@@ -226,7 +228,7 @@ function render(options={}){
   const scrollY=resetScroll ? (target==="start" && SCREEN_DEPTH[lastScreen]===1 ? (renderStart.y||0) : 0) : window.scrollY;
   if(target==="start") renderStart.y=0;
   const update=()=>doRender(scrollY);
-  if(changed && document.startViewTransition && !document.hidden
+  if(changed && document.startViewTransition && !document.hidden && !activeVT
      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
     const dNew=SCREEN_DEPTH[target]!=null?SCREEN_DEPTH[target]:1;
     const dOld=SCREEN_DEPTH[lastScreen]!=null?SCREEN_DEPTH[lastScreen]:1;
@@ -235,9 +237,11 @@ function render(options={}){
     try{
       const vt=document.startViewTransition(update);
       if(vt){
+        activeVT=vt;
         ["updateCallbackDone","ready","finished"].forEach(k=>{
           if(vt[k]&&vt[k].catch) vt[k].catch(()=>{});
         });
+        if(vt.finished&&vt.finished.finally) vt.finished.finally(()=>{ if(activeVT===vt) activeVT=null; });
       }
     }catch(e){ update(); }
     return;
@@ -1242,7 +1246,10 @@ document.getElementById("importFile").addEventListener("change",(ev)=>{
   ev.target.value="";
 });
 
+window.addEventListener("pagehide",skipTransition);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) skipTransition(); });
 window.addEventListener("resize",()=>{
+  skipTransition();
   const c=document.getElementById("confetti");
   if(c) sizeConfetti(c,c.getContext("2d"));
 });
