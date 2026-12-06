@@ -9,6 +9,8 @@ const DEFAULTS = {
   imposters: 1,
   chaos: false,
   knoweach: true,
+  idiot: false,
+  joker: false,
   hintMode: "category",
   mystery: false,
   showcat: false,
@@ -230,9 +232,13 @@ function renderImposters() {
   const [impDec, impInc] = $$('[data-step="imposters"]');
   impDec.disabled = S.imposters <= 1;
   impInc.disabled = S.imposters >= max;
-  $("#imposter-hint").textContent = S.chaos ? `1 bis ${max}, selten keiner` : `max. ${max} bei ${S.players.length} Spielern`;
+  $("#imposter-hint").textContent = S.chaos ? `0 bis ${max}, jede 4. Runde keiner` : `max. ${max} bei ${S.players.length} Spielern`;
   $("#row-know-each").classList.toggle("hidden", S.imposters < 2 && !S.chaos);
   $(".stepper", $("#imposters-out").parentElement.parentElement).classList.toggle("disabled", S.chaos);
+  const roles = S.idiot + S.joker;
+  const need = (S.chaos ? 1 : S.imposters) + 2 + roles;
+  $("#roles-hint").textContent = !roles ? "" : S.players.length >= need ? "aktiv" : `ab ${need} Spielern`;
+  $("#roles-hint").classList.toggle("err", !!roles && S.players.length < need);
 }
 
 function renderHintMode() {
@@ -305,7 +311,7 @@ function renderTimer() {
   timeInc.disabled = S.timer >= 900;
 }
 
-const TOGGLES = ["chaos", "knoweach", "mystery", "showcat", "starter", "nostart", "vote", "guess", "score", "sound"];
+const TOGGLES = ["chaos", "knoweach", "idiot", "joker", "mystery", "showcat", "starter", "nostart", "vote", "guess", "score", "sound"];
 function renderToggles() {
   TOGGLES.forEach(k => { $("#opt-" + k).checked = !!S[k]; });
   $("#row-nostart").classList.toggle("hidden", !S.starter);
@@ -386,6 +392,13 @@ function pickWord() {
   return w;
 }
 
+// ponytail: "related" = another word from the same category, same level if possible
+function relatedWord(w) {
+  const sib = w.cat.words.filter(x => x[0] !== w.word);
+  const same = sib.filter(x => wordLevel(x) === w.level);
+  return pick(same.length ? same : sib)?.[0] ?? null;
+}
+
 let audio;
 function primeAudio() {
   try {
@@ -444,12 +457,17 @@ function startRound() {
   primeAudio();
   const n = S.players.length;
   const max = maxImposters(n);
-  const count = S.chaos ? (Math.random() < 0.15 ? 0 : 1 + Math.floor(Math.random() * max)) : S.imposters;
+  const count = S.chaos ? (Math.random() < 0.25 ? 0 : 1 + Math.floor(Math.random() * max)) : S.imposters;
   const imps = new Set(pickImposters(count));
   const w = pickWord();
   const crew = S.players.map((_, i) => i).filter(i => !imps.has(i));
   const starterPool = S.nostart && crew.length ? crew : S.players.map((_, i) => i);
-  G = { word: w.word, hint: w.hint, cat: w.cat, imps, order: S.players.map((_, i) => i), idx: 0, starter: pick(starterPool), accused: null, caught: false, guessed: null, pendingGuess: false, pendingCatch: false, noScore: false };
+  // ponytail: special roles only when at least two normal crew members remain
+  const normals = shuffle([...crew]);
+  const joker = S.joker && normals.length >= 3 ? normals.pop() : null;
+  const idiotWord = S.idiot && normals.length >= 3 ? relatedWord(w) : null;
+  const idiot = idiotWord ? normals.pop() : null;
+  G = { word: w.word, hint: w.hint, cat: w.cat, imps, joker, idiot, idiotWord, jokerWon: false, order: S.players.map((_, i) => i), idx: 0, starter: pick(starterPool), accused: null, caught: false, guessed: null, pendingGuess: false, pendingCatch: false, noScore: false };
   showPass();
 }
 $("#btn-start").addEventListener("click", startRound);
@@ -495,9 +513,13 @@ $("#btn-iam").addEventListener("click", () => {
     if (S.hintMode === "none") s = "Kein Hinweis. Viel Glück.";
     if (S.knoweach && others.length) s += `<br>Mit dir: <b>${esc(others.join(", "))}</b>`;
     sub.innerHTML = s;
+  } else if (i === G.joker) {
+    pre.textContent = "🃏 Du bist der Joker";
+    word.textContent = G.word;
+    sub.textContent = "Lass dich rauswählen, dann gewinnst du allein. Aber nicht zu auffällig.";
   } else {
     pre.textContent = S.showcat ? `${G.cat.emoji} ${G.cat.name}` : "Das geheime Wort";
-    word.textContent = isImp ? G.hint : G.word;
+    word.textContent = isImp ? G.hint : i === G.idiot ? G.idiotWord : G.word;
     sub.textContent = "Merk es dir gut.";
   }
   closeDossier();
@@ -699,16 +721,25 @@ function finishRound(accused) {
   const impCount = G.imps.size;
   G.caught = typeof accused === "number" && G.imps.has(accused);
   G.noneRight = accused === "none" && impCount === 0;
+  G.jokerWon = typeof accused === "number" && accused === G.joker;
   roundsPlayed++;
   store.save("imposter.rounds", roundsPlayed);
   const imps = [...G.imps];
   $("#result-catlabel").textContent = `${G.cat.emoji} ${G.cat.name}`;
   $("#result-imps").innerHTML = imps.length ? imps.map(i => `<span class="imp-tag">${avatar(i, S.players[i], "mini")}${esc(S.players[i])}</span>`).join("") : `<span class="imp-tag">Niemand. Chaos-Modus!</span>`;
   $("#result-implabel").textContent = plural(impCount, "Imposter", "Die Imposter");
+  const roles = [];
+  if (G.joker !== null) roles.push(`🃏 Joker: <b>${esc(S.players[G.joker])}</b>`);
+  if (G.idiot !== null) roles.push(`🤪 Idiot: <b>${esc(S.players[G.idiot])}</b> hatte „${esc(G.idiotWord)}“`);
+  $("#result-roles").innerHTML = roles.join("<br>");
+  $("#result-roles").classList.toggle("hidden", !roles.length);
+  $("#btn-catch-joker").classList.toggle("hidden", G.joker === null);
   const pre = $("#result-pre"), big = $("#result-big");
   big.className = "big";
   let mood = "";
-  if (!imps.length) {
+  if (G.jokerWon) {
+    showJokerWin();
+  } else if (!imps.length) {
     if (accused === "none") { pre.textContent = "Richtig gerochen"; big.textContent = "Es gab keinen Imposter"; mood = "win"; }
     else if (accused === null) { pre.textContent = "Ihr habt euch umsonst verdächtigt"; big.textContent = "Es gab keinen Imposter"; }
     else { pre.textContent = `${S.players[accused]} war unschuldig`; big.textContent = "Es gab keinen Imposter"; mood = "lose"; }
@@ -725,6 +756,7 @@ function finishRound(accused) {
     mood = "lose";
   }
   if (mood) big.classList.add(mood);
+  if (G.idiot !== null && accused === G.idiot) pre.textContent += ". Und der hatte nicht mal das richtige Wort";
   recordImposters();
   G.guessed = null;
   G.pendingCatch = accused === null && imps.length > 0;
@@ -742,6 +774,11 @@ function finishRound(accused) {
     $("#btn-again").disabled = true;
     setTimeout(() => $("#catch-box").scrollIntoView({ block: "nearest", behavior: scrollMode() }), 350);
   } else offerGuess();
+}
+function showJokerWin() {
+  $("#result-big").className = "big lose";
+  $("#result-big").textContent = "Joker gewinnt!";
+  $("#result-pre").textContent = `${S.players[G.joker]} wollte genau das`;
 }
 function escapedText(caughtIdx) {
   const escaped = [...G.imps].filter(i => i !== caughtIdx).map(i => S.players[i]);
@@ -774,6 +811,15 @@ function resolveCatch(caught) {
 }
 $("#btn-catch-yes").addEventListener("click", () => resolveCatch(true));
 $("#btn-catch-no").addEventListener("click", () => resolveCatch(false));
+$("#btn-catch-joker").addEventListener("click", () => {
+  lock();
+  G.pendingCatch = false;
+  G.caught = false;
+  G.jokerWon = true;
+  $("#catch-box").classList.add("hidden");
+  showJokerWin();
+  applyScore();
+});
 $("#btn-guess-right").addEventListener("click", () => { lock(); G.guessed = true; applyScore(); });
 $("#btn-guess-wrong").addEventListener("click", () => { lock(); G.guessed = false; applyScore(); });
 
@@ -803,13 +849,16 @@ function applyScore() {
   S.players.forEach((_, i) => delta[i] = 0);
   const voted = G.accused !== null;
   const caughtOne = typeof G.accused === "number" ? G.accused : -1;
-  G.imps.forEach(i => {
-    if (!G.caught) delta[i] += 2;
-    else if (i !== caughtOne && voted) delta[i] += 1;
-    if (G.guessed) delta[i] += 1;
-  });
-  if (G.caught && !G.guessed) S.players.forEach((_, i) => { if (!G.imps.has(i)) delta[i] += 1; });
-  if (!G.imps.size && G.noneRight) S.players.forEach((_, i) => delta[i] += 1);
+  if (G.jokerWon) delta[G.joker] = 3;
+  else {
+    G.imps.forEach(i => {
+      if (!G.caught) delta[i] += 2;
+      else if (i !== caughtOne && voted) delta[i] += 1;
+      if (G.guessed) delta[i] += 1;
+    });
+    if (G.caught && !G.guessed) S.players.forEach((_, i) => { if (!G.imps.has(i) && i !== G.joker) delta[i] += 1; });
+    if (!G.imps.size && G.noneRight) S.players.forEach((_, i) => { if (i !== G.joker) delta[i] += 1; });
+  }
   S.players.forEach((n, i) => { scores[n] = (scores[n] || 0) + delta[i]; });
   store.save("imposter.scores", scores);
   const rows = S.players.map((n, i) => ({ i, n, pts: scores[n] || 0, d: delta[i] })).sort((a, b) => b.pts - a.pts);

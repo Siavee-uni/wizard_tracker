@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1796562784">
 </head>
 <body>
 <div id="app">
@@ -29,6 +29,7 @@
         <div><b id="stat-words">0</b>Wörter</div>
         <div><b id="stat-rounds">0</b>Runden</div>
       </div>
+      <p class="version">Version 1.4 · 06.12.2026</p>
     </div>
     <div class="bottom"><div class="bottom-inner">
       <button class="btn btn-ghost btn-sm" data-go="rules">Regeln</button>
@@ -69,6 +70,12 @@
       </div>
       <label class="toggle"><span class="t-text">Chaos-Modus<small>Zufällige Anzahl, manchmal auch gar kein Imposter</small></span><input type="checkbox" id="opt-chaos"><span class="sw"></span></label>
       <label class="toggle" id="row-know-each"><span class="t-text">Imposter kennen sich<small>Bei mehreren Impostern sehen sie die Namen der anderen</small></span><input type="checkbox" id="opt-knoweach"><span class="sw"></span></label>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h3>Sonderrollen</h3><span class="hint" id="roles-hint"></span></div>
+      <label class="toggle"><span class="t-text">🤪 Idiot<small>Gehört zur Crew, bekommt aber ein anderes Wort aus derselben Kategorie. Er merkt es nicht.</small></span><input type="checkbox" id="opt-idiot"><span class="sw"></span></label>
+      <label class="toggle"><span class="t-text">🃏 Joker<small>Kennt das Wort und will rausgewählt werden. Klappt das, gewinnt er allein.</small></span><input type="checkbox" id="opt-joker"><span class="sw"></span></label>
     </div>
 
     <div class="card">
@@ -116,7 +123,7 @@
       <label class="toggle" id="row-nostart"><span class="t-text">Imposter beginnt nie<small>Der Startspieler ist immer aus der Crew</small></span><input type="checkbox" id="opt-nostart"><span class="sw"></span></label>
       <label class="toggle"><span class="t-text">Abstimmung in der App<small>Am Ende auf einen Verdächtigen tippen. Sonst nur Aufdecken.</small></span><input type="checkbox" id="opt-vote"><span class="sw"></span></label>
       <label class="toggle"><span class="t-text">Imposter darf das Wort raten<small>Wird er erwischt, hat er einen letzten Versuch</small></span><input type="checkbox" id="opt-guess"><span class="sw"></span></label>
-      <label class="toggle"><span class="t-text">Punkte zählen<small>Crew: 1 Punkt, wenn ein Imposter erwischt wird. Imposter: 2 fürs Entkommen (1, wenn ein Mit-Imposter erwischt wurde), 1 fürs Wort-Raten.</small></span><input type="checkbox" id="opt-score"><span class="sw"></span></label>
+      <label class="toggle"><span class="t-text">Punkte zählen<small>Crew: 1 Punkt, wenn ein Imposter erwischt wird. Imposter: 2 fürs Entkommen (1, wenn ein Mit-Imposter erwischt wurde), 1 fürs Wort-Raten. Joker: 3, wenn er rausgewählt wird, dann punktet sonst keiner.</small></span><input type="checkbox" id="opt-score"><span class="sw"></span></label>
       <div class="row" style="padding:6px 0 4px"><span class="spacer muted small">Punktestand und Imposter-Rotation</span><button class="btn btn-ghost btn-sm" id="btn-reset-scores">Zurücksetzen</button></div>
       <label class="toggle"><span class="t-text">Ton &amp; Vibration<small>Signal, wenn die Zeit abläuft</small></span><input type="checkbox" id="opt-sound"><span class="sw"></span></label>
     </details>
@@ -203,6 +210,7 @@
       <p class="mask-label hidden" id="mask-label">Erst raten lassen, dann aufdecken</p>
       <p class="muted small" style="text-align:center" id="result-implabel">Imposter</p>
       <div class="imp-list" id="result-imps"></div>
+      <p class="muted small hidden" id="result-roles"></p>
     </div>
     <div class="card guess-box hidden" id="catch-box">
       <h3>Wie ist es ausgegangen?</h3>
@@ -211,6 +219,7 @@
         <button class="btn btn-ghost" id="btn-catch-no">Entkommen</button>
         <button class="btn btn-primary" id="btn-catch-yes">Erwischt</button>
       </div>
+      <button class="link-btn hidden" id="btn-catch-joker">🃏 Der Joker wurde rausgewählt</button>
     </div>
     <div class="card guess-box hidden" id="guess-box">
       <h3>Letzte Chance</h3>
@@ -247,6 +256,7 @@
       <li>3 bis 5 Spieler: 1 Imposter. Ab 6: 2 Imposter. Ab 9: gerne 3.</li>
       <li>Kategorie als Hinweis ist der beste Einstieg. Tipp-Modus ist gemeiner für die Crew, Nichts ist gemein für den Imposter.</li>
       <li>Undercover-Modus: Der Imposter merkt selbst nicht, dass er anders ist. Sehr lustig ab der zweiten Runde.</li>
+      <li>Sonderrollen: Der <b>Idiot</b> gehört zur Crew, hat aber ein anderes Wort aus derselben Kategorie und weiß es nicht. Der <b>Joker</b> kennt das Wort und gewinnt allein, wenn ihr ihn rauswählt. Beide kommen nur ins Spiel, wenn noch mindestens zwei normale Crew-Mitglieder übrig sind.</li>
       <li>„Nächste Runde“ würfelt neu: neues Wort, neuer Startspieler. Die Imposter-Rolle rotiert fair: Wer lange nicht dran war, ist deutlich eher dran, aber nie berechenbar.</li>
     </ul>
     <div class="sheet-foot"><button class="btn btn-primary" style="width:100%" data-close="rules">Alles klar</button></div>
@@ -255,10 +265,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="words/part1.js"></script>
-<script src="words/part2.js"></script>
-<script src="words/part3.js"></script>
-<script src="words/part4.js"></script>
-<script src="app.js"></script>
+<script src="words/part1.js?v=1796562784"></script>
+<script src="words/part2.js?v=1796562784"></script>
+<script src="words/part3.js?v=1796562784"></script>
+<script src="words/part4.js?v=1796562784"></script>
+<script src="app.js?v=1796562784"></script>
 </body>
 </html>
