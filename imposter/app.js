@@ -240,7 +240,7 @@ function renderHintMode() {
   const desc = {
     none: "Nur „Du bist der Imposter“. Hart, aber fair für große Gruppen.",
     category: "Der Imposter sieht die Kategorie, zum Beispiel „Tiere“. Der Klassiker.",
-    tip: "Kategorie plus ein vager Begriff, zum Beispiel „Tiere“ und „Grau“ statt „Elefant“. Grenzt ein, verrät aber nichts.",
+    tip: "Kategorie plus ein Hinweis, zum Beispiel „Tiere“ und „Grau“ statt „Elefant“. Grenzt auf wenige Kandidaten ein.",
   };
   $("#hint-desc").textContent = desc[S.hintMode];
   $("#row-mystery").classList.toggle("hidden", S.hintMode !== "tip");
